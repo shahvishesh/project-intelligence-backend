@@ -11,3 +11,79 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Organization {
+  id        Int      @id @default(autoincrement())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  users User[]
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  isActive       Boolean  @default(true)
+
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  systemRoles UserSystemRole[]
+
+}
+
+model SystemRole {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+
+  systemRolePermissions SystemRolePermission[]
+  userSystemRoles UserSystemRole[]
+}
+
+model UserSystemRole {
+  id          Int      @id @default(autoincrement())
+  
+  userId      Int
+  User        User      @relation(fields: [userId], references: [id])
+
+  systemRoleId Int
+  SystemRole   SystemRole @relation(fields: [systemRoleId], references: [id])
+
+  @@unique([userId, systemRoleId])
+}
+
+enum PermissionScope {
+  SYSTEM
+  PROJECT
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  scope       PermissionScope
+
+  roles SystemRolePermission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SystemRolePermission {
+  id         Int      @id @default(autoincrement())
+
+  systemRoleId       Int
+  systemRole       SystemRole       @relation(fields: [systemRoleId], references: [id])
+  
+  permissionId Int
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([systemRoleId, permissionId])
+}
