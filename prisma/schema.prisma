@@ -37,6 +37,7 @@ model User {
   deletedAt DateTime?
 
   systemRoles UserSystemRole[]
+  refreshTokens RefreshToken[]
 
 }
 
@@ -86,4 +87,14 @@ model SystemRolePermission {
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([systemRoleId, permissionId])
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
 }
