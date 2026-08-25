@@ -13,50 +13,51 @@ datasource db {
 }
 
 model Organization {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   name      String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   deletedAt DateTime?
-  users User[]
+  users     User[]
+  projects  Project[]
 }
 
 model User {
-  id             Int      @id @default(autoincrement())
-  name           String
-  email          String   @unique
-  passwordHash   String
-  isActive       Boolean  @default(true)
+  id           Int     @id @default(autoincrement())
+  name         String
+  email        String  @unique
+  passwordHash String
+  isActive     Boolean @default(true)
 
   organizationId Int
   organization   Organization @relation(fields: [organizationId], references: [id])
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  systemRoles UserSystemRole[]
-  refreshTokens RefreshToken[]
-
+  systemRoles    UserSystemRole[]
+  refreshTokens  RefreshToken[]
+  projectMembers ProjectMember[]
 }
 
 model SystemRole {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
+  id   Int    @id @default(autoincrement())
+  name String @unique
 
   systemRolePermissions SystemRolePermission[]
-  userSystemRoles UserSystemRole[]
+  userSystemRoles       UserSystemRole[]
 }
 
 model UserSystemRole {
-  id          Int      @id @default(autoincrement())
-  
-  userId      Int
-  User        User      @relation(fields: [userId], references: [id])
+  id Int @id @default(autoincrement())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
 
   systemRoleId Int
-  SystemRole   SystemRole @relation(fields: [systemRoleId], references: [id])
+  systemRole   SystemRole @relation(fields: [systemRoleId], references: [id])
 
   @@unique([userId, systemRoleId])
 }
@@ -67,34 +68,116 @@ enum PermissionScope {
 }
 
 model Permission {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
-  scope       PermissionScope
+  id    Int             @id @default(autoincrement())
+  name  String          @unique
+  scope PermissionScope
 
-  roles SystemRolePermission[]
+  systemRolePermissions  SystemRolePermission[]
+  projectRolePermissions ProjectRolePermission[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model SystemRolePermission {
-  id         Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  systemRoleId       Int
-  systemRole       SystemRole       @relation(fields: [systemRoleId], references: [id])
-  
+  systemRoleId Int
+  systemRole   SystemRole @relation(fields: [systemRoleId], references: [id])
+
   permissionId Int
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([systemRoleId, permissionId])
 }
 
 model RefreshToken {
-  id        Int      @id @default(autoincrement())
-  tokenHash String   @unique
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
   userId    Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Project {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String?
+  status      ProjectStatus @default(PLANNED)
+  startDate   DateTime
+  endDate     DateTime?
+
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  members ProjectMember[]
+}
+
+enum ProjectMemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model ProjectMember {
+  id Int @id @default(autoincrement())
+
+  projectId Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status ProjectMemberStatus @default(ACTIVE)
+
+  roles ProjectMemberRole[]
+
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, userId])
+}
+
+model ProjectRole {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  permissions ProjectRolePermission[]
+  members     ProjectMemberRole[]
+}
+
+model ProjectMemberRole {
+  id Int @id @default(autoincrement())
+
+  projectMemberId Int
+  projectMember   ProjectMember @relation(fields: [projectMemberId], references: [id], onDelete: Cascade)
+
+  projectRoleId Int
+  projectRole   ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Cascade)
+
+  @@unique([projectMemberId, projectRoleId])
+}
+
+model ProjectRolePermission {
+  id Int @id @default(autoincrement())
+
+  projectRoleId Int
+  projectRole   ProjectRole @relation(fields: [projectRoleId], references: [id], onDelete: Cascade)
+
+  permissionId Int
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([projectRoleId, permissionId])
 }

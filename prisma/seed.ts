@@ -44,6 +44,10 @@ const permissions = [
     name: "PROJECT_DELETE",
     scope: PermissionScope.PROJECT,
   },
+  {
+    name: "PROJECT_MANAGE_MEMBERS",
+    scope: PermissionScope.PROJECT,
+  },
 ];
 
 const roles = [
@@ -72,6 +76,24 @@ const rolePermissions: Record<string, string[]> = {
     "ORGANIZATION_VIEW",
   ],
 };
+
+const projectRoles = [
+  "PROJECT_MANAGER",
+  "PROJECT_MEMBER",
+];
+
+const projectRolePermissions: Record<string, string[]> = {
+  PROJECT_MANAGER: [
+    "PROJECT_VIEW",
+    "PROJECT_UPDATE",
+    "PROJECT_DELETE",
+    "PROJECT_MANAGE_MEMBERS",
+  ],
+  PROJECT_MEMBER: [
+    "PROJECT_VIEW",
+  ],
+};
+
 
 async function main() {
   for (const permission of permissions) {
@@ -122,6 +144,50 @@ async function main() {
         update: {},
         create: {
           systemRoleId: role.id,
+          permissionId: permission.id,
+        },
+      });
+    }
+  }
+
+  for (const name of projectRoles) {
+    await prisma.projectRole.upsert({
+      where: {
+        name,
+      },
+      update: {},
+      create: {
+        name,
+      },
+    });
+  }
+
+  for (const [roleName, permissionNames] of Object.entries(
+    projectRolePermissions
+  )) {
+    const role = await prisma.projectRole.findUniqueOrThrow({
+      where: {
+        name: roleName,
+      },
+    });
+
+    for (const permissionName of permissionNames) {
+      const permission = await prisma.permission.findUniqueOrThrow({
+        where: {
+          name: permissionName,
+        },
+      });
+
+      await prisma.projectRolePermission.upsert({
+        where: {
+          projectRoleId_permissionId: {
+            projectRoleId: role.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: {
+          projectRoleId: role.id,
           permissionId: permission.id,
         },
       });
