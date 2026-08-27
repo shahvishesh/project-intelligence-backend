@@ -13,14 +13,15 @@ datasource db {
 }
 
 model Organization {
-  id        Int       @id @default(autoincrement())
-  name      String
-  isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-  users     User[]
-  projects  Project[]
+  id          Int                      @id @default(autoincrement())
+  name        String
+  isActive    Boolean                  @default(true)
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  deletedAt   DateTime?
+  users       User[]
+  projects    Project[]
+  invitations OrganizationInvitation[]
 }
 
 model User {
@@ -37,9 +38,10 @@ model User {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  systemRoles    UserSystemRole[]
-  refreshTokens  RefreshToken[]
-  projectMembers ProjectMember[]
+  systemRoles     UserSystemRole[]
+  refreshTokens   RefreshToken[]
+  projectMembers  ProjectMember[]
+  sentInvitations OrganizationInvitation[]
 }
 
 model SystemRole {
@@ -48,6 +50,7 @@ model SystemRole {
 
   systemRolePermissions SystemRolePermission[]
   userSystemRoles       UserSystemRole[]
+  invitationRoles OrganizationInvitationRole[]
 }
 
 model UserSystemRole {
@@ -180,4 +183,47 @@ model ProjectRolePermission {
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([projectRoleId, permissionId])
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+model OrganizationInvitation {
+  id Int @id @default(autoincrement())
+
+  email String
+
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  invitedById Int
+  invitedBy   User @relation(fields: [invitedById], references: [id])
+
+  tokenHash String @unique
+
+  status InvitationStatus @default(PENDING)
+
+  expiresAt  DateTime
+  acceptedAt DateTime?
+
+  roles OrganizationInvitationRole[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OrganizationInvitationRole {
+  id Int @id @default(autoincrement())
+
+  invitationId Int
+  invitation OrganizationInvitation @relation(fields: [invitationId],references: [id],onDelete: Cascade)
+
+  systemRoleId Int
+  systemRole SystemRole @relation(fields: [systemRoleId],references: [id])
+
+  @@unique([invitationId, systemRoleId])
 }
