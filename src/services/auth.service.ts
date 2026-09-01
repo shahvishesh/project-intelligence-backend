@@ -193,28 +193,28 @@ export const refreshAccessToken = async (data: RefreshTokenRequest) => {
 };
 
 export const logoutUser = async (
-    data: LogoutRequest,
+    refreshToken: string,
     userId: number
 ) => {
-    const tokenHash = hashRefreshToken(data.refreshToken);
+    const tokenHash = hashRefreshToken(refreshToken);
 
-    const refreshToken = await prisma.refreshToken.findUnique({
+    const refreshTokenRecord = await prisma.refreshToken.findUnique({
         where: {
             tokenHash,
         },
     });
 
-    if (!refreshToken || refreshToken.userId !== userId) {
+    if (!refreshTokenRecord || refreshTokenRecord.userId !== userId) {
         throw new AppError("Invalid refresh token", 401);
     }
 
-    if (refreshToken.revokedAt) {
+    if (refreshTokenRecord.revokedAt) {
         return;
     }
 
     await prisma.refreshToken.update({
         where: {
-            id: refreshToken.id,
+            id: refreshTokenRecord.id,
         },
         data: {
             revokedAt: new Date(),
