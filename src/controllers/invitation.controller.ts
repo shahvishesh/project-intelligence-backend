@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { acceptInvitation, createInvitation, resendInvitation } from "../services/invitation.service.js";
+import { acceptInvitation, createInvitation, getAssignableSystemRolesService, getOrganizationInvitationsService, resendInvitation } from "../services/invitation.service.js";
 
 export const inviteUser = async (
     req: Request,
@@ -9,7 +9,7 @@ export const inviteUser = async (
     try {
         const inviterId = req.userId!;
 
-        const organizationId = Number(req.params.organizationId);
+        const organizationId = Number(req.organizationId);
 
         const { email, roles } = req.body;
 
@@ -55,7 +55,7 @@ export const resendInvitationController = async (
     next: NextFunction
 ) => {
     try {
-        const organizationId = Number(req.params.organizationId);
+        const organizationId = Number(req.organizationId);
         const invitationId = Number(req.params.invitationId);
 
         await resendInvitation(
@@ -69,4 +69,30 @@ export const resendInvitationController = async (
     } catch (error) {
         next(error);
     }
+};
+
+export const getAssignableSystemRoles = async (
+    req: Request,
+    res: Response
+) => {
+    const roles = await getAssignableSystemRolesService(req.userId);
+
+    return res.status(200).json({
+        message: "Assignable system roles fetched successfully",
+        data: roles,
+    });
+};
+
+export const getOrganizationInvitations = async (
+    req: Request,
+    res: Response
+) => {
+    const invitations = await getOrganizationInvitationsService(
+        req.organizationId
+    );
+
+    return res.status(200).json({
+        message: "Organization invitations fetched successfully",
+        data: invitations,
+    });
 };

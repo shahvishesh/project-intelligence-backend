@@ -277,3 +277,94 @@ export const resendInvitation = async (
         token,
     });
 };
+
+export const getAssignableSystemRolesService = async (
+    userId: number
+) => {
+    const userRoles = await prisma.userSystemRole.findMany({
+        where: {
+            userId,
+        },
+        include: {
+            systemRole: true,
+        },
+    });
+
+    const roleNames = userRoles.map(
+        (userRole) => userRole.systemRole.name
+    );
+
+    const isSystemAdmin = roleNames.includes("SYSTEM_ADMIN");
+
+    if (isSystemAdmin) {
+        return prisma.systemRole.findMany({
+            orderBy: {
+                id: "asc",
+            },
+            select: {
+                id: true,
+                name: true,
+            },
+        });
+    }
+
+    return prisma.systemRole.findMany({
+        where: {
+            name: {
+                not: "SYSTEM_ADMIN",
+            },
+        },
+        orderBy: {
+            id: "asc",
+        },
+        select: {
+            id: true,
+            name: true,
+        },
+    });
+};
+
+export const getOrganizationInvitationsService = async (
+    organizationId: number
+) => {
+    const invitations = await prisma.organizationInvitation.findMany({
+        where: {
+            organizationId,
+        },
+        select: {
+            id: true,
+            email: true,
+            status: true,
+            expiresAt: true,
+            createdAt: true,
+
+            roles: {
+                select: {
+                    systemRole: {
+                        select: {
+                            id: true,
+                            name: true,
+                        },
+                    },
+                },
+            },
+
+            invitedBy: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                },
+            },
+        },
+
+        orderBy: {
+            createdAt: "desc",
+        },
+    });
+
+    return invitations.map((invitation) => ({
+        ...invitation,
+        roles: invitation.roles.map((role) => role.systemRole),
+    }));
+};
