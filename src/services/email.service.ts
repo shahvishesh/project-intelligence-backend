@@ -14,7 +14,7 @@ export const sendInvitationEmail = async ({
   token,
 }: SendInvitationEmailInput) => {
   const invitationUrl =
-    `${process.env.APP_URL}/invitations/accept?token=${encodeURIComponent(token)}`;
+    `${process.env.CLIENT_URL}/invitations/accept?token=${encodeURIComponent(token)}`;
 
   const html = await render(
     InvitationEmail({

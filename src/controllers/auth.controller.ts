@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { registerUser, loginUser, refreshAccessToken, logoutUser } from "../services/auth.service.js";
+import { registerUser, loginUser, refreshAccessToken, logoutUser, getCurrentUser } from "../services/auth.service.js";
 import type { LoginRequest, LogoutRequest, RefreshTokenRequest, RegisterRequest } from "../types/auth.types.js";
 
 export const register = async (req: Request, res: Response) => {
@@ -70,5 +70,14 @@ export const logout = async (req: Request, res: Response) => {
 
   return res.status(200).json({
     message: "Logout successful",
+  });
+};
+
+export const me = async (req: Request, res: Response) => {
+  const user = await getCurrentUser(req.userId);
+
+  return res.status(200).json({
+    message: "Authenticated user fetched successfully",
+    data: user,
   });
 };

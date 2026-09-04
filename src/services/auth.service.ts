@@ -221,3 +221,75 @@ export const logoutUser = async (
         },
     });
 };
+
+export const getCurrentUser = async (userId: number) => {
+    const user = await prisma.user.findUnique({
+        where: {
+            id: userId,
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+
+            organization: {
+                select: {
+                    id: true,
+                    name: true,
+                },
+            },
+
+            systemRoles: {
+                select: {
+                    systemRole: {
+                        select: {
+                            id: true,
+                            name: true,
+
+                            systemRolePermissions: {
+                                select: {
+                                    permission: {
+                                        select: {
+                                            name: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    if (!user) {
+        throw new AppError("User not found", 404);
+    }
+
+    const systemRoles = user.systemRoles.map(
+        ({ systemRole }) => ({
+            id: systemRole.id,
+            name: systemRole.name,
+        })
+    );
+
+    const systemPermissions = [
+        ...new Set(
+            user.systemRoles.flatMap(
+                ({ systemRole }) =>
+                    systemRole.systemRolePermissions.map(
+                        ({ permission }) => permission.name
+                    )
+            )
+        ),
+    ];
+
+    return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        organization: user.organization,
+        systemRoles,
+        systemPermissions,
+    };
+};
