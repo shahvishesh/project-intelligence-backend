@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { acceptInvitation, createInvitation, getAssignableSystemRolesService, getOrganizationInvitationsService, resendInvitation } from "../services/invitation.service.js";
+import { acceptInvitation, createInvitation, getAssignableSystemRolesService, getOrganizationInvitationsService, resendInvitation, validateInvitation } from "../services/invitation.service.js";
+import { AppError } from "../utils/AppError.js";
 
 export const inviteUser = async (
     req: Request,
@@ -95,4 +96,22 @@ export const getOrganizationInvitations = async (
         message: "Organization invitations fetched successfully",
         data: invitations,
     });
+};
+
+export const validateInvitationController = async (
+  req: Request,
+  res: Response
+) => {
+  const token = req.query.token;
+
+  if (typeof token !== "string" || !token) {
+    throw new AppError("Invitation token is required", 400);
+  }
+
+  const invitation = await validateInvitation(token);
+
+  res.status(200).json({
+    message: "Invitation is valid",
+    data: invitation,
+  });
 };

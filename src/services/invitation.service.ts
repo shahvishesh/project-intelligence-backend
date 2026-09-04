@@ -368,3 +368,45 @@ export const getOrganizationInvitationsService = async (
         roles: invitation.roles.map((role) => role.systemRole),
     }));
 };
+
+export const validateInvitation = async (
+    token: string
+) => {
+    const tokenHash = hashInvitationToken(token);
+
+    const invitation =
+        await prisma.organizationInvitation.findUnique({
+            where: {
+                tokenHash,
+            },
+            include: {
+                organization: true,
+            },
+        });
+
+    if (!invitation) {
+        throw new AppError("Invalid invitation", 400);
+    }
+
+    if (invitation.status !== "PENDING") {
+        throw new AppError(
+            "Invitation is no longer valid",
+            400
+        );
+    }
+
+    if (invitation.expiresAt <= new Date()) {
+        throw new AppError(
+            "Invitation has expired",
+            400
+        );
+    }
+
+    return {
+        email: invitation.email,
+        organization: {
+            id: invitation.organization.id,
+            name: invitation.organization.name,
+        },
+    };
+};

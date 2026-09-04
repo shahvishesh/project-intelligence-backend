@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { acceptInvitationController, getAssignableSystemRoles, getOrganizationInvitations, inviteUser, resendInvitationController } from "../controllers/invitation.controller.js";
+import { acceptInvitationController, getAssignableSystemRoles, getOrganizationInvitations, inviteUser, resendInvitationController, validateInvitationController } from "../controllers/invitation.controller.js";
 import { authorizeSystem } from "../middleware/authorization.middleware.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.js";
@@ -39,6 +39,11 @@ router.get(
   authenticate,
   authorizeSystem("MEMBER_VIEW"),
   getOrganizationInvitations
+);
+
+router.get(
+  "/invitations/validate",
+  validateInvitationController
 );
 
 
