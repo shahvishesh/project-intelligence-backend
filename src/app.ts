@@ -5,6 +5,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import invitationRoutes from "./routes/invitation.routes.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import projectRoutes from "./routes/project.routes.js";
 
 const app = express();
 
@@ -20,6 +21,8 @@ app.use(
 app.use("/api/auth", authRoutes);
 
 app.use("/api", invitationRoutes);
+
+app.use("/api/projects", projectRoutes);
 
 app.use(errorHandler);
 
