@@ -353,3 +353,78 @@ export const createProject = async (
 
     return project;
 };
+
+export const getProjectById = async (
+    organizationId: number,
+    projectId: number
+) => {
+    const project = await prisma.project.findFirst({
+        where: {
+            id: projectId,
+            organizationId,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+            name: true,
+            description: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            organizationId: true,
+            createdAt: true,
+            updatedAt: true,
+
+            members: {
+                where: {
+                    status: "ACTIVE",
+                },
+                select: {
+                    userId: true,
+                    user: {
+                        select: {
+                            name: true,
+                            email: true,
+                        },
+                    },
+                    roles: {
+                        select: {
+                            projectRole: {
+                                select: {
+                                    id: true,
+                                    name: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    if (!project) {
+        throw new AppError("Project not found", 404);
+    }
+
+    return {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        status: project.status,
+        startDate: project.startDate,
+        endDate: project.endDate,
+        organizationId: project.organizationId,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
+
+        members: project.members.map((member) => ({
+            userId: member.userId,
+            name: member.user.name,
+            email: member.user.email,
+            roles: member.roles.map(({ projectRole }) => ({
+                id: projectRole.id,
+                name: projectRole.name,
+            })),
+        })),
+    };
+};
