@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getProjectAccess, getProjects } from "../services/project.service.js";
+import { createProject, getProjectAccess, getProjects } from "../services/project.service.js";
 
 export const getProjectsController = async (
     req: Request,
@@ -33,5 +33,20 @@ export const getProjectAccessController = async (
     res.status(200).json({
         message: "Project access fetched successfully",
         data: access,
+    });
+};
+
+export const createProjectController = async (
+    req: Request,
+    res: Response
+) => {
+    const project = await createProject(
+        req.organizationId,
+        req.body
+    );
+
+    res.status(201).json({
+        message: "Project created successfully",
+        data: project,
     });
 };

@@ -1,4 +1,5 @@
 import prisma from "../config/prisma.js";
+import type { CreateProjectInput } from "../types/project.types.js";
 import { AppError } from "../utils/AppError.js";
 
 export const getProjects = async (
@@ -236,4 +237,119 @@ export const getProjectAccess = async (
         roles,
         permissions,
     };
+};
+
+export const createProject = async (
+    organizationId: number,
+    input: CreateProjectInput
+) => {
+    const projectManagers = input.projectManagers ?? [];
+    const projectMembers = input.projectMembers ?? [];
+
+    const userIds = [...new Set([...projectManagers, ...projectMembers])];
+
+    const users = await prisma.user.findMany({
+        where: {
+            id: {
+                in: userIds,
+            },
+            organizationId,
+            deletedAt: null,
+            isActive: true,
+        },
+        select: {
+            id: true,
+        },
+    });
+
+    if (users.length !== userIds.length) {
+        throw new AppError(
+            "One or more assigned users are invalid",
+            400
+        );
+    }
+
+    const projectRoles = await prisma.projectRole.findMany({
+        where: {
+            name: {
+                in: ["PROJECT_MANAGER", "PROJECT_MEMBER"],
+            },
+        },
+        select: {
+            id: true,
+            name: true,
+        },
+    });
+
+    const projectManagerRole = projectRoles.find(
+        (role) => role.name === "PROJECT_MANAGER"
+    );
+
+    const projectMemberRole = projectRoles.find(
+        (role) => role.name === "PROJECT_MEMBER"
+    );
+
+    if (!projectManagerRole || !projectMemberRole) {
+        throw new AppError("Project roles are not configured", 500);
+    }
+
+    const memberAssignments = [
+        ...projectManagers.map((userId) => ({
+            userId,
+            projectRoleId: projectManagerRole.id,
+        })),
+        ...projectMembers.map((userId) => ({
+            userId,
+            projectRoleId: projectMemberRole.id,
+        })),
+    ];
+
+    const project = await prisma.$transaction(async (tx) => {
+        return tx.project.create({
+            data: {
+                name: input.name,
+                startDate: input.startDate,
+                organizationId,
+
+                ...(input.description !== undefined && {
+                    description: input.description,
+                }),
+
+                ...(input.endDate !== undefined && {
+                    endDate: input.endDate,
+                }),
+
+                ...(memberAssignments.length > 0
+                    ? {
+                        members: {
+                            create: memberAssignments.map(
+                                ({ userId, projectRoleId }) => ({
+                                    userId,
+                                    roles: {
+                                        create: {
+                                            projectRoleId,
+                                        },
+                                    },
+                                })
+                            ),
+                        },
+                    }
+                    : {}),
+            },
+
+            select: {
+                id: true,
+                name: true,
+                description: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                organizationId: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        });
+    });
+
+    return project;
 };
