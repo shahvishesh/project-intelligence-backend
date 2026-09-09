@@ -1,6 +1,7 @@
 import prisma from "../config/prisma.js";
 import type { CreateProjectInput } from "../types/project.types.js";
 import { AppError } from "../utils/AppError.js";
+import type { UpdateProjectInput, UpdateProjectMembersInput } from "../validators/project.validator.js";
 
 export const getProjects = async (
     userId: number,
@@ -425,6 +426,325 @@ export const getProjectById = async (
                 id: projectRole.id,
                 name: projectRole.name,
             })),
+        })),
+    };
+};
+
+export const updateProject = async (
+    organizationId: number,
+    projectId: number,
+    input: UpdateProjectInput
+) => {
+    const existingProject = await prisma.project.findFirst({
+        where: {
+            id: projectId,
+            organizationId,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+            startDate: true,
+            endDate: true,
+        },
+    });
+
+    if (!existingProject) {
+        throw new AppError("Project not found", 404);
+    }
+
+    // --------------------------------------------------
+    // Validate final dates
+    // --------------------------------------------------
+
+    const finalStartDate =
+        input.startDate ?? existingProject.startDate;
+
+    const finalEndDate =
+        input.endDate !== undefined
+            ? input.endDate
+            : existingProject.endDate;
+
+    if (finalEndDate && finalEndDate < finalStartDate) {
+        throw new AppError(
+            "End date cannot be before start date",
+            400
+        );
+    }
+
+    // --------------------------------------------------
+    // Update project
+    // --------------------------------------------------
+
+    const project = await prisma.$transaction(async (tx) => {
+        return tx.project.update({
+            where: {
+                id: existingProject.id,
+            },
+            data: {
+                ...(input.name !== undefined && {
+                    name: input.name,
+                }),
+
+                ...(input.description !== undefined && {
+                    description: input.description,
+                }),
+
+                ...(input.status !== undefined && {
+                    status: input.status,
+                }),
+
+                ...(input.startDate !== undefined && {
+                    startDate: input.startDate,
+                }),
+
+                ...(input.endDate !== undefined && {
+                    endDate: input.endDate,
+                }),
+            },
+            select: {
+                id: true,
+                name: true,
+                description: true,
+                status: true,
+                startDate: true,
+                endDate: true,
+                organizationId: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        });
+    });
+
+    return project;
+};
+
+export const updateProjectMembers = async (
+    organizationId: number,
+    projectId: number,
+    input: UpdateProjectMembersInput
+) => {
+    const existingProject = await prisma.project.findFirst({
+        where: {
+            id: projectId,
+            organizationId,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+        },
+    });
+
+    if (!existingProject) {
+        throw new AppError("Project not found", 404);
+    }
+
+    const desiredManagers = new Set(input.projectManagers);
+
+    const desiredUserIds = [
+        ...new Set([
+            ...input.projectManagers,
+            ...input.projectMembers,
+        ]),
+    ];
+
+    // Validate all users belong to this organization
+    // and are active/non-deleted.
+    const users = await prisma.user.findMany({
+        where: {
+            id: {
+                in: desiredUserIds,
+            },
+            organizationId,
+            isActive: true,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+        },
+    });
+
+    if (users.length !== desiredUserIds.length) {
+        throw new AppError(
+            "One or more users are invalid or unavailable",
+            400
+        );
+    }
+
+    const projectRoles = await prisma.projectRole.findMany({
+        where: {
+            name: {
+                in: ["PROJECT_MANAGER", "PROJECT_MEMBER"],
+            },
+        },
+        select: {
+            id: true,
+            name: true,
+        },
+    });
+
+    const managerRole = projectRoles.find(
+        (role) => role.name === "PROJECT_MANAGER"
+    );
+
+    const memberRole = projectRoles.find(
+        (role) => role.name === "PROJECT_MEMBER"
+    );
+
+    if (!managerRole || !memberRole) {
+        throw new AppError(
+            "Project roles are not configured correctly",
+            500
+        );
+    }
+
+    const updatedProject = await prisma.$transaction(async (tx) => {
+        const existingMembers = await tx.projectMember.findMany({
+            where: {
+                projectId: existingProject.id,
+            },
+            select: {
+                id: true,
+                userId: true,
+                status: true,
+            },
+        });
+
+        const existingMembersByUserId = new Map(
+            existingMembers.map((member) => [
+                member.userId,
+                member,
+            ])
+        );
+
+        // Activate/create every desired member and assign
+        // exactly one project role.
+        for (const userId of desiredUserIds) {
+            const existingMember =
+                existingMembersByUserId.get(userId);
+
+            const roleId = desiredManagers.has(userId)
+                ? managerRole.id
+                : memberRole.id;
+
+            if (!existingMember) {
+                const projectMember =
+                    await tx.projectMember.create({
+                        data: {
+                            projectId: existingProject.id,
+                            userId,
+                            status: "ACTIVE",
+                        },
+                    });
+
+                await tx.projectMemberRole.create({
+                    data: {
+                        projectMemberId: projectMember.id,
+                        projectRoleId: roleId,
+                    },
+                });
+
+                continue;
+            }
+
+            await tx.projectMember.update({
+                where: {
+                    id: existingMember.id,
+                },
+                data: {
+                    status: "ACTIVE",
+                },
+            });
+
+            // Keep the product rule of one role per project member.
+            await tx.projectMemberRole.deleteMany({
+                where: {
+                    projectMemberId: existingMember.id,
+                },
+            });
+
+            await tx.projectMemberRole.create({
+                data: {
+                    projectMemberId: existingMember.id,
+                    projectRoleId: roleId,
+                },
+            });
+        }
+
+        // Anyone currently active but not part of the desired
+        // membership becomes inactive.
+        const desiredUserIdSet = new Set(desiredUserIds);
+
+        const membersToDeactivate = existingMembers.filter(
+            (member) =>
+                member.status === "ACTIVE" &&
+                !desiredUserIdSet.has(member.userId)
+        );
+
+        if (membersToDeactivate.length > 0) {
+            await tx.projectMember.updateMany({
+                where: {
+                    id: {
+                        in: membersToDeactivate.map(
+                            (member) => member.id
+                        ),
+                    },
+                },
+                data: {
+                    status: "INACTIVE",
+                },
+            });
+        }
+
+        return tx.project.findUnique({
+            where: {
+                id: existingProject.id,
+            },
+            select: {
+                id: true,
+                members: {
+                    where: {
+                        status: "ACTIVE",
+                    },
+                    select: {
+                        userId: true,
+                        user: {
+                            select: {
+                                name: true,
+                                email: true,
+                            },
+                        },
+                        roles: {
+                            select: {
+                                projectRole: {
+                                    select: {
+                                        id: true,
+                                        name: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        });
+    });
+
+    if (!updatedProject) {
+        throw new AppError("Project not found", 404);
+    }
+
+    return {
+        projectId: updatedProject.id,
+        members: updatedProject.members.map((member) => ({
+            userId: member.userId,
+            name: member.user.name,
+            email: member.user.email,
+            roles: member.roles.map(
+                ({ projectRole }) => ({
+                    id: projectRole.id,
+                    name: projectRole.name,
+                })
+            ),
         })),
     };
 };

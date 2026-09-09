@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createProject, getProjectAccess, getProjectById, getProjects } from "../services/project.service.js";
+import { createProject, getProjectAccess, getProjectById, getProjects, updateProject, updateProjectMembers } from "../services/project.service.js";
 import { AppError } from "../utils/AppError.js";
 
 export const getProjectsController = async (
@@ -70,5 +70,49 @@ export const getProjectByIdController = async (
     res.status(200).json({
         message: "Project fetched successfully",
         data: project,
+    });
+};
+
+export const updateProjectController = async (
+    req: Request,
+    res: Response
+) => {
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+        throw new AppError("Invalid project ID", 400);
+    }
+
+    const project = await updateProject(
+        req.organizationId!,
+        projectId,
+        req.body
+    );
+
+    res.status(200).json({
+        message: "Project updated successfully",
+        data: project,
+    });
+};
+
+export const updateProjectMembersController = async (
+    req: Request,
+    res: Response
+) => {
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+        throw new AppError("Invalid project ID", 400);
+    }
+
+    const data = await updateProjectMembers(
+        req.organizationId!,
+        projectId,
+        req.body
+    );
+
+    res.status(200).json({
+        message: "Project members updated successfully",
+        data,
     });
 };

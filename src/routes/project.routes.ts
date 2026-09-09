@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { createProjectController, getProjectAccessController, getProjectByIdController, getProjectsController } from "../controllers/project.controller.js";
+import { createProjectController, getProjectAccessController, getProjectByIdController, getProjectsController, updateProjectController, updateProjectMembersController } from "../controllers/project.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
-import { createProjectSchema } from "../validators/project.validator.js";
+import { createProjectSchema, updateProjectMembersSchema, updateProjectSchema } from "../validators/project.validator.js";
 import { validate } from "../middleware/validate.js";
 import { authorizeProject, authorizeSystem } from "../middleware/authorization.middleware.js";
 
@@ -32,6 +32,22 @@ router.get(
   authenticate,
   authorizeProject("PROJECT_VIEW"),
   getProjectByIdController
+);
+
+router.patch(
+  "/:projectId",
+  authenticate,
+  authorizeProject("PROJECT_UPDATE"),
+  validate(updateProjectSchema),
+  updateProjectController
+);
+
+router.patch(
+  "/:projectId/members",
+  authenticate,
+  authorizeProject("PROJECT_MANAGE_MEMBERS"),
+  validate(updateProjectMembersSchema),
+  updateProjectMembersController
 );
 
 export default router;
