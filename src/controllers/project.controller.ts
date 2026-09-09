@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createProject, getProjectAccess, getProjectById, getProjects, updateProject, updateProjectMembers } from "../services/project.service.js";
+import { createProject, deleteProject, getProjectAccess, getProjectById, getProjects, updateProject, updateProjectMembers } from "../services/project.service.js";
 import { AppError } from "../utils/AppError.js";
 
 export const getProjectsController = async (
@@ -114,5 +114,25 @@ export const updateProjectMembersController = async (
     res.status(200).json({
         message: "Project members updated successfully",
         data,
+    });
+};
+
+export const deleteProjectController = async (
+    req: Request,
+    res: Response
+) => {
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+        throw new AppError("Invalid project ID", 400);
+    }
+
+    await deleteProject(
+        req.organizationId!,
+        projectId
+    );
+
+    res.status(200).json({
+        message: "Project deleted successfully",
     });
 };

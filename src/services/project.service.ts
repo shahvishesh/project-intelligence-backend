@@ -748,3 +748,32 @@ export const updateProjectMembers = async (
         })),
     };
 };
+
+export const deleteProject = async (
+    organizationId: number,
+    projectId: number
+) => {
+    const project = await prisma.project.findFirst({
+        where: {
+            id: projectId,
+            organizationId,
+            deletedAt: null,
+        },
+        select: {
+            id: true,
+        },
+    });
+
+    if (!project) {
+        throw new AppError("Project not found", 404);
+    }
+
+    await prisma.project.update({
+        where: {
+            id: project.id,
+        },
+        data: {
+            deletedAt: new Date(),
+        },
+    });
+};

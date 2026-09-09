@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createProjectController, getProjectAccessController, getProjectByIdController, getProjectsController, updateProjectController, updateProjectMembersController } from "../controllers/project.controller.js";
+import { createProjectController, deleteProjectController, getProjectAccessController, getProjectByIdController, getProjectsController, updateProjectController, updateProjectMembersController } from "../controllers/project.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { createProjectSchema, updateProjectMembersSchema, updateProjectSchema } from "../validators/project.validator.js";
 import { validate } from "../middleware/validate.js";
@@ -48,6 +48,13 @@ router.patch(
   authorizeProject("PROJECT_MANAGE_MEMBERS"),
   validate(updateProjectMembersSchema),
   updateProjectMembersController
+);
+
+router.delete(
+  "/:projectId",
+  authenticate,
+  authorizeProject("PROJECT_DELETE"),
+  deleteProjectController
 );
 
 export default router;
