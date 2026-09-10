@@ -1,17 +1,13 @@
-import type{ Request, Response, NextFunction } from "express";
-import prisma from "../config/prisma.js";
-import { AppError } from "../utils/AppError.js";
+import type { Request, Response, NextFunction } from 'express';
+import prisma from '../config/prisma.js';
+import { AppError } from '../utils/AppError.js';
 
 export const authorizeSystem = (permissionName: string) => {
-  return async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const userId = req.userId;
 
     if (!userId) {
-      throw new AppError("Unauthorized", 401);
+      throw new AppError('Unauthorized', 401);
     }
 
     const hasPermission = await prisma.userSystemRole.findFirst({
@@ -22,7 +18,7 @@ export const authorizeSystem = (permissionName: string) => {
             some: {
               permission: {
                 name: permissionName,
-                scope: "SYSTEM",
+                scope: 'SYSTEM',
               },
             },
           },
@@ -31,7 +27,7 @@ export const authorizeSystem = (permissionName: string) => {
     });
 
     if (!hasPermission) {
-      throw new AppError("Forbidden", 403);
+      throw new AppError('Forbidden', 403);
     }
 
     next();
@@ -39,28 +35,24 @@ export const authorizeSystem = (permissionName: string) => {
 };
 
 export const authorizeProject = (permissionName: string) => {
-  return async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const userId = req.userId;
 
     if (!userId) {
-      throw new AppError("Unauthorized", 401);
+      throw new AppError('Unauthorized', 401);
     }
 
     const projectId = Number(req.params.projectId);
 
     if (!projectId) {
-      throw new AppError("Project ID is required", 400);
+      throw new AppError('Project ID is required', 400);
     }
 
     const hasPermission = await prisma.projectMember.findFirst({
       where: {
         userId,
         projectId,
-        status: "ACTIVE",
+        status: 'ACTIVE',
         project: {
           deletedAt: null,
         },
@@ -71,7 +63,7 @@ export const authorizeProject = (permissionName: string) => {
                 some: {
                   permission: {
                     name: permissionName,
-                    scope: "PROJECT",
+                    scope: 'PROJECT',
                   },
                 },
               },
@@ -82,7 +74,7 @@ export const authorizeProject = (permissionName: string) => {
     });
 
     if (!hasPermission) {
-      throw new AppError("Forbidden", 403);
+      throw new AppError('Forbidden', 403);
     }
 
     next();

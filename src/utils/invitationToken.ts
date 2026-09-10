@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
+import crypto from 'node:crypto';
 
 export const generateInvitationToken = () => {
-  const token = crypto.randomBytes(32).toString("hex");
+  const token = crypto.randomBytes(32).toString('hex');
 
   return {
     token,
@@ -10,8 +10,5 @@ export const generateInvitationToken = () => {
 };
 
 export const hashInvitationToken = (token: string) => {
-  return crypto
-    .createHash("sha256")
-    .update(token)
-    .digest("hex");
-}
+  return crypto.createHash('sha256').update(token).digest('hex');
+};

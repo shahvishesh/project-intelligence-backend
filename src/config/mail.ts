@@ -1,5 +1,5 @@
-import "dotenv/config";
-import nodemailer from "nodemailer";
+import 'dotenv/config';
+import nodemailer from 'nodemailer';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,

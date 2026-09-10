@@ -1,6 +1,6 @@
-import { render } from "@react-email/components";
-import transporter from "../config/mail.js";
-import InvitationEmail from "../emails/InvitationEmail.js";
+import { render } from '@react-email/components';
+import transporter from '../config/mail.js';
+import InvitationEmail from '../emails/InvitationEmail.js';
 
 interface SendInvitationEmailInput {
   to: string;
@@ -13,14 +13,13 @@ export const sendInvitationEmail = async ({
   organizationName,
   token,
 }: SendInvitationEmailInput) => {
-  const invitationUrl =
-    `${process.env.CLIENT_URL}/invitations/accept?token=${encodeURIComponent(token)}`;
+  const invitationUrl = `${process.env.CLIENT_URL}/invitations/accept?token=${encodeURIComponent(token)}`;
 
   const html = await render(
     InvitationEmail({
       organizationName,
       invitationUrl,
-    })
+    }),
   );
 
   await transporter.sendMail({

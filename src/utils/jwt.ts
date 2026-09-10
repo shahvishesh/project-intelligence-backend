@@ -1,15 +1,12 @@
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
 
 const jwtSecret = process.env.JWT_SECRET;
 
 if (!jwtSecret) {
-  throw new Error("JWT_SECRET is not set");
+  throw new Error('JWT_SECRET is not set');
 }
 
-export const generateAccessToken = (
-  userId: number,
-  organizationId: number
-) => {
+export const generateAccessToken = (userId: number, organizationId: number) => {
   return jwt.sign(
     {
       organizationId,
@@ -17,7 +14,7 @@ export const generateAccessToken = (
     jwtSecret,
     {
       subject: userId.toString(),
-      expiresIn: "15m",
-    }
+      expiresIn: '15m',
+    },
   );
 };

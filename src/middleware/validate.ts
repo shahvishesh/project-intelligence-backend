@@ -1,5 +1,5 @@
-import type { Request, Response, NextFunction } from "express";
-import { z } from "zod";
+import type { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 
 export const validate = (schema: z.ZodType) => {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -7,7 +7,7 @@ export const validate = (schema: z.ZodType) => {
 
     if (!result.success) {
       return res.status(400).json({
-        message: "Validation failed",
+        message: 'Validation failed',
         errors: result.error.issues,
       });
     }

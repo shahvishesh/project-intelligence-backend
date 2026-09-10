@@ -1,9 +1,6 @@
-import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
-import {
-  PrismaClient,
-  PermissionScope,
-} from "../src/generated/prisma/client";
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, PermissionScope } from '../src/generated/prisma/client';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -13,87 +10,75 @@ const prisma = new PrismaClient({ adapter });
 
 const permissions = [
   {
-    name: "ORGANIZATION_VIEW",
+    name: 'ORGANIZATION_VIEW',
     scope: PermissionScope.SYSTEM,
   },
   {
-    name: "ORGANIZATION_UPDATE",
+    name: 'ORGANIZATION_UPDATE',
     scope: PermissionScope.SYSTEM,
   },
   {
-    name: "MEMBER_VIEW",
+    name: 'MEMBER_VIEW',
     scope: PermissionScope.SYSTEM,
   },
   {
-    name: "MEMBER_INVITE",
+    name: 'MEMBER_INVITE',
     scope: PermissionScope.SYSTEM,
   },
   {
-    name: "PROJECT_CREATE",
+    name: 'PROJECT_CREATE',
     scope: PermissionScope.SYSTEM,
   },
   {
-    name: "PROJECT_VIEW",
+    name: 'PROJECT_VIEW',
     scope: PermissionScope.PROJECT,
   },
   {
-    name: "PROJECT_UPDATE",
+    name: 'PROJECT_UPDATE',
     scope: PermissionScope.PROJECT,
   },
   {
-    name: "PROJECT_DELETE",
+    name: 'PROJECT_DELETE',
     scope: PermissionScope.PROJECT,
   },
   {
-    name: "PROJECT_MANAGE_MEMBERS",
+    name: 'PROJECT_MANAGE_MEMBERS',
     scope: PermissionScope.PROJECT,
   },
 ];
 
-const roles = [
-  "SYSTEM_ADMIN",
-  "ORG_ADMIN",
-  "ORG_MEMBER",
-];
+const roles = ['SYSTEM_ADMIN', 'ORG_ADMIN', 'ORG_MEMBER'];
 
 const rolePermissions: Record<string, string[]> = {
   SYSTEM_ADMIN: [
-    "ORGANIZATION_VIEW",
-    "ORGANIZATION_UPDATE",
-    "MEMBER_VIEW",
-    "MEMBER_INVITE",
-    "PROJECT_CREATE",
+    'ORGANIZATION_VIEW',
+    'ORGANIZATION_UPDATE',
+    'MEMBER_VIEW',
+    'MEMBER_INVITE',
+    'PROJECT_CREATE',
   ],
 
   ORG_ADMIN: [
-    "ORGANIZATION_VIEW",
-    "MEMBER_VIEW",
-    "MEMBER_INVITE",
-    "PROJECT_CREATE",
+    'ORGANIZATION_VIEW',
+    'MEMBER_VIEW',
+    'MEMBER_INVITE',
+    'PROJECT_CREATE',
   ],
 
-  ORG_MEMBER: [
-    "ORGANIZATION_VIEW",
-  ],
+  ORG_MEMBER: ['ORGANIZATION_VIEW'],
 };
 
-const projectRoles = [
-  "PROJECT_MANAGER",
-  "PROJECT_MEMBER",
-];
+const projectRoles = ['PROJECT_MANAGER', 'PROJECT_MEMBER'];
 
 const projectRolePermissions: Record<string, string[]> = {
   PROJECT_MANAGER: [
-    "PROJECT_VIEW",
-    "PROJECT_UPDATE",
-    "PROJECT_DELETE",
-    "PROJECT_MANAGE_MEMBERS",
+    'PROJECT_VIEW',
+    'PROJECT_UPDATE',
+    'PROJECT_DELETE',
+    'PROJECT_MANAGE_MEMBERS',
   ],
-  PROJECT_MEMBER: [
-    "PROJECT_VIEW",
-  ],
+  PROJECT_MEMBER: ['PROJECT_VIEW'],
 };
-
 
 async function main() {
   for (const permission of permissions) {
@@ -163,7 +148,7 @@ async function main() {
   }
 
   for (const [roleName, permissionNames] of Object.entries(
-    projectRolePermissions
+    projectRolePermissions,
   )) {
     const role = await prisma.projectRole.findUniqueOrThrow({
       where: {
@@ -194,7 +179,7 @@ async function main() {
     }
   }
 
-  console.log("Database seeded successfully.");
+  console.log('Database seeded successfully.');
 }
 
 main()
