@@ -777,3 +777,51 @@ export const deleteProject = async (
         },
     });
 };
+
+const getOrganizationAvailableMembers = async (
+  organizationId: number
+) => {
+  return prisma.user.findMany({
+    where: {
+      organizationId,
+      isActive: true,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+};
+
+export const getProjectAvailableMembers = async (
+  organizationId: number,
+  projectId: number
+) => {
+  const project = await prisma.project.findFirst({
+    where: {
+      id: projectId,
+      organizationId,
+      deletedAt: null,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!project) {
+    throw new AppError("Project not found", 404);
+  }
+
+  return getOrganizationAvailableMembers(organizationId);
+};
+
+export const getCreateProjectAvailableMembers = async (
+  organizationId: number
+) => {
+  return getOrganizationAvailableMembers(organizationId);
+};

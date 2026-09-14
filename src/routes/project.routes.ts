@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createProjectController, deleteProjectController, getProjectAccessController, getProjectByIdController, getProjectsController, updateProjectController, updateProjectMembersController } from "../controllers/project.controller.js";
+import { createProjectController, deleteProjectController, getCreateProjectAvailableMembersController, getProjectAccessController, getProjectAvailableMembersController, getProjectByIdController, getProjectsController, updateProjectController, updateProjectMembersController } from "../controllers/project.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { createProjectSchema, updateProjectMembersSchema, updateProjectSchema } from "../validators/project.validator.js";
 import { validate } from "../middleware/validate.js";
@@ -25,6 +25,13 @@ router.post(
   authorizeSystem("PROJECT_CREATE"),
   validate(createProjectSchema),
   createProjectController
+);
+
+router.get(
+  "/available-members",
+  authenticate,
+  authorizeSystem("PROJECT_CREATE"),
+  getCreateProjectAvailableMembersController
 );
 
 router.get(
@@ -57,4 +64,10 @@ router.delete(
   deleteProjectController
 );
 
+router.get(
+  "/:projectId/available-members",
+  authenticate,
+  authorizeProject("PROJECT_MANAGE_MEMBERS"),
+  getProjectAvailableMembersController
+);
 export default router;
